@@ -24,7 +24,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
       - run: npm run share
-      - run: mkdir _site && cp LootLoop.html _site/index.html
+      - run: mkdir _site && cp LootLoop.html _site/index.html && cp web/* _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

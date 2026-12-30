@@ -1037,3 +1037,9 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {
     resume,
   };
 }
+
+// Published build on GitHub Pages: keep a copy for offline play and allow "Add to Home Screen".
+// Skipped in development and where sw.js is not served (opened as a file, the Claude artifact).
+if (!import.meta.env.DEV && 'serviceWorker' in navigator && location.hostname.endsWith('github.io')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
