@@ -132,10 +132,29 @@ function resize() {
   canvas.height = Math.round(h * dpr);
   const wasHidden = hud.hidden;
   hud.hidden = false;
+  hud.style.transform = '';
   const top = hud.getBoundingClientRect().bottom + 6;
   hud.hidden = wasHidden;
-  view = computeView(w, h, dpr, C.cols, C.rows, top, 12);
+  const safeB = parseFloat(getComputedStyle(safeProbe).paddingBottom) || 0;
+  const bottom = 12 + safeB;
+  view = computeView(w, h, dpr, C.cols, C.rows, top, bottom);
+  // Tall phones: the board is limited by the screen's width, leaving spare height. Move the HUD and board down
+  // together so they sit a little above the middle, instead of a strip of empty floor at the bottom.
+  const spare = h - bottom - (view.oy + view.ts * C.rows);
+  const shift = spare > 24 ? Math.round(spare * 0.42) : 0;
+  if (shift) {
+    view = { ...view, oy: view.oy + shift };
+    hud.style.transform = `translateY(${shift}px)`;
+  }
 }
+// Reads the phone's safe-area insets (home indicator) as real pixels.
+const safeProbe = document.createElement('div');
+safeProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)';
+document.body.appendChild(safeProbe);
+// iPhone home-screen apps report the notch / status-bar insets a moment after start-up, and rotation or the
+// browser bars can change them later: re-measure whenever the HUD's size or the viewport changes.
+new ResizeObserver(() => resize()).observe(hud, { box: 'border-box' }); // a transform never resizes it: no loop
+window.visualViewport?.addEventListener('resize', () => resize());
 window.addEventListener('resize', () => {
   resize();
   checkOrientation();
@@ -182,6 +201,7 @@ function setMode(m: Mode) {
   el.over.hidden = m !== 'over';
   $('intro-done').hidden = m !== 'done';
   hud.hidden = m === 'title' || m === 'done';
+  if (m === 'playing') resize(); // safe-area insets are settled by now (they can arrive late in home-screen apps)
   $('intro-skip').hidden = !intro;
   audio.setAmbienceActive(m === 'playing');
   controls.enabled = m === 'playing' && !shatter; // never during the room flip
