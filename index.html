@@ -44,6 +44,7 @@
       <symbol id="i-bag" viewBox="0 0 24 24"><path d="M9.2 5.5h5.6l-1.5 2.6c3.2 1 5.7 4.2 5.7 7.6 0 2.4-1.9 3.8-4.3 3.8H9.3C6.9 19.5 5 18.1 5 15.7c0-3.4 2.5-6.6 5.7-7.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M10 13.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></symbol>
       <symbol id="i-trail" viewBox="0 0 24 24"><path d="M3 17h7M5 12.5h8M3 8h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="17" cy="12.5" r="4" fill="none" stroke="currentColor" stroke-width="1.8" /></symbol>
       <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" /></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="4.8" cy="7" r="1.2" fill="currentColor" /><circle cx="4.8" cy="12" r="1.2" fill="currentColor" /><circle cx="4.8" cy="17" r="1.2" fill="currentColor" /></symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
     </svg>
 
@@ -216,36 +217,41 @@
         <div class="busted">
           <canvas id="caught-scene" class="caught-scene" aria-hidden="true"></canvas>
           <h2 id="over-head" class="busted-head"></h2>
+          <button id="over-details" class="icon-button busted-info" type="button" aria-haspopup="dialog" aria-controls="over-sheet" aria-label="Run details"><svg class="i" aria-hidden="true"><use href="#i-list" /></svg></button>
         </div>
         <div class="results-body">
           <p id="over-line" class="busted-line"></p>
           <div class="score-block">
             <p class="score-label">Banked</p>
             <div id="over-score" class="score-num"></div>
-            <p id="over-pb" class="result-pb" hidden></p>
           </div>
-          <p id="over-lost-line" class="lost-chip"><svg class="i" aria-hidden="true"><use href="#i-bag" /></svg><span>Loot lost</span><b id="over-lost">0</b></p>
+          <div class="score-meta">
+            <p id="over-pb" class="result-pb" hidden></p>
+            <p id="over-lost-line" class="lost-chip"><svg class="i" aria-hidden="true"><use href="#i-bag" /></svg><span>Loot lost</span><b id="over-lost">0</b></p>
+          </div>
           <section class="tokens" aria-label="Tokens">
             <div class="tokens-head">
               <svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="16" fill="#a8761a" /><circle cx="20" cy="19" r="16" fill="#f2c14e" /><circle cx="20" cy="19" r="11.5" fill="none" stroke="#c99222" stroke-width="2.5" /><path d="M20 12a3.4 3.4 0 0 1 1.8 6.3l1.2 6.2h-6l1.2-6.2A3.4 3.4 0 0 1 20 12z" fill="#7a5410" /></svg>
               <div id="over-tok-total" class="tokens-num"></div>
-              <div class="tokens-tx"><b>Tokens</b><span id="over-tok-src"></span></div>
+              <div class="tokens-tx"><b id="over-tok-title">Tokens</b><span id="over-tok-src"></span></div>
+              <p class="reward-wallet" aria-label="Wallet"><svg class="i" aria-hidden="true"><use href="#i-coin" /></svg><span id="over-tok-wallet">0</span></p>
             </div>
-            <ul id="over-unlocks" class="unlock-list" hidden></ul>
-            <button id="over-more" class="link-button" type="button" hidden></button>
-            <button id="over-wardrobe" class="link-button" type="button" hidden>Try it on in the Wardrobe</button>
-            <p class="reward-wallet"><svg class="i" aria-hidden="true"><use href="#i-coin" /></svg>Wallet <span id="over-tok-wallet">0</span></p>
+            <ul id="over-unlocks" class="reward-pills" hidden></ul>
           </section>
           <p id="over-tok-hint" class="report-tip" hidden></p>
           <p id="over-next" class="report-next" hidden></p>
-          <details class="run-details">
-            <summary><svg class="i" aria-hidden="true"><use href="#i-chevron" /></svg>Run details</summary>
-            <dl id="over-detail"></dl>
-          </details>
           <div id="phonetest" class="phonetest" hidden>
             <pre id="phonetest-log"></pre>
             <button id="phonetest-copy" class="btn btn-secondary">Copy test log</button>
           </div>
+        </div>
+      </div>
+      <div id="over-sheet" class="over-sheet" role="dialog" aria-modal="true" aria-labelledby="over-sheet-title" hidden>
+        <div class="box">
+          <h3 id="over-sheet-title">Run details</h3>
+          <dl id="over-detail"></dl>
+          <ul id="over-sheet-ach" class="sheet-ach" hidden></ul>
+          <button id="over-sheet-close" class="btn btn-quiet" type="button">Close</button>
         </div>
       </div>
       <div class="results-actions">

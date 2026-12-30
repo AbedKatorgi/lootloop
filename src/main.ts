@@ -531,7 +531,8 @@ const wardrobe = createWardrobe({
     refreshTokens();
     if (wardrobeFrom === 'over') {
       el.over.hidden = false;
-      $('over-wardrobe').hidden = progressStore.load().newItems.length === 0;
+      const tryOn = document.getElementById('over-wardrobe');
+      if (tryOn) tryOn.hidden = progressStore.load().newItems.length === 0;
       retry.show(performance.now()); // a tap that closed the Wardrobe can't also restart
     } else setMode('title');
   },
@@ -542,10 +543,14 @@ $('title-wardrobe').addEventListener('click', () => {
   el.title.hidden = true;
   wardrobe.open();
 });
-$('over-wardrobe').addEventListener('click', () => {
-  wardrobeFrom = 'over';
-  el.over.hidden = true;
-  wardrobe.open();
+$('over-unlocks').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (!b || !retry.allows()) return;
+  if (b.id === 'over-wardrobe') {
+    wardrobeFrom = 'over';
+    el.over.hidden = true;
+    wardrobe.open();
+  } else if (b.classList.contains('pill-more')) openOverSheet();
 });
 const awards = createAwards({ store: progressStore, onClose: () => setMode('title') });
 $('title-awards').addEventListener('click', () => {
@@ -799,7 +804,7 @@ function endRun(carried: number, room: number, steps: number | null) {
   if (state.stats.legendaries) rows.push(['Legendary treasures', `${state.stats.legendaries}${rec(newBest.legendaries)}`]);
   if (records.bestScore > 0) rows.push(['Personal best', records.bestScore.toLocaleString()]);
   $('over-detail').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-  (document.querySelector('.run-details') as HTMLDetailsElement).open = false;
+  closeOverSheet(false);
   el.hint.hidden = true;
   if (phoneTestEnabled) {
     $('phonetest').hidden = false;
@@ -811,7 +816,8 @@ function endRun(carried: number, room: number, steps: number | null) {
   setMode('over');
   const sc = $('over').querySelector('.results-scroll') as HTMLElement;
   sc.scrollTop = 0;
-  fadeIfMore(sc);
+  fitPills();
+  requestAnimationFrame(() => fadeIfMore(sc));
   retry.show(performance.now());
 }
 
@@ -828,7 +834,6 @@ function phoneExtra(): string[] {
 
 // Tokens: heist earnings (credited at each escape) and one-time achievement rewards are kept apart, so an
 // achievement never looks like converted loot. Each unlock appears once; the wallet is shown quietly.
-const UNLOCKS_SHOWN = 3;
 function showRewards(score: number, lost: number, earlierRuns: number) {
   const runT = runNotices.reduce((a, n) => a + (n.kind === 'escape' ? n.tokens : 0), 0);
   const achs = runNotices.filter((n): n is Extract<Notice, { kind: 'achievement' }> => n.kind === 'achievement');
@@ -840,52 +845,71 @@ function showRewards(score: number, lost: number, earlierRuns: number) {
   const esc = state.stats.escapes;
   // Where they came from, in one line; mixed sources are itemised below.
   $('over-tok-src').textContent =
-    total === 0 ? 'None this time' : achT === 0 ? `Heist earnings from ${plural(esc, 'escape')}` : runT === 0 ? (achs.length === 1 ? 'Achievement reward' : 'Achievement rewards') : 'Heist earnings and achievements';
-  const itemised = runT > 0 || achs.length > 1; // a single unlock needs no amount: the total above is its amount
+    total === 0 ? 'None this time' : achT === 0 ? `From ${plural(esc, 'escape')}` : runT === 0 ? 'Achievement rewards' : 'From this run';
+  // One card, one screen: the total, then a row of small badges (escapes, achievements, a new outfit).
+  // A single achievement needs no badge: its name and description take the card's caption instead.
   const list = $('over-unlocks');
   list.innerHTML = '';
-  const row = (badge: HTMLElement | string, name: string, sub: string, amt: string) => {
+  const sheetList = $('over-sheet-ach');
+  sheetList.innerHTML = '';
+  const solo = runT === 0 && achs.length === 1 && !achs[0].item;
+  if (solo) {
+    const a = achievementById(achs[0].id)!;
+    $('over-tok-title').textContent = a.name;
+    $('over-tok-src').textContent = a.desc;
+  } else $('over-tok-title').textContent = 'Tokens';
+  const pill = (icon: HTMLElement | string, name: string, amt: string, title = '') => {
     const li = document.createElement('li');
-    if (typeof badge === 'string') li.insertAdjacentHTML('beforeend', badge);
-    else li.append(badge);
-    li.insertAdjacentHTML('beforeend', `<span class="tx"><b></b><small></small></span>${amt ? `<span class="amt">${amt}</span>` : ''}`);
-    li.querySelector('b')!.textContent = name;
-    li.querySelector('small')!.textContent = sub;
+    li.className = 'pill';
+    if (typeof icon === 'string') li.insertAdjacentHTML('beforeend', icon);
+    else li.append(icon);
+    li.insertAdjacentHTML('beforeend', `<span class="pn"></span>${amt ? `<b>${amt}</b>` : ''}`);
+    li.querySelector('.pn')!.textContent = name;
+    if (title) li.title = title;
     list.appendChild(li);
     return li;
   };
-  if (runT > 0 && achs.length) row(`<span class="badge">${svgIcon('coin')}</span>`, 'Heist earnings', plural(esc, 'escape'), `+${runT.toLocaleString()}`);
-  achs.forEach((n, k) => {
-    const a = achievementById(n.id)!;
-    let badge: HTMLElement | string = `<span class="badge">${svgIcon('medal')}</span>`;
-    let sub = a.desc;
-    if (n.item) {
-      // A prestige outfit is shown right here, at its real drawing: no need to visit the Wardrobe to see it.
-      const cv = document.createElement('canvas');
-      cv.className = 'badge';
-      cv.setAttribute('aria-hidden', 'true');
-      drawIcon(cv, itemById(n.item)!);
-      badge = cv;
-      const itemName = itemById(n.item)!.name;
-      sub = itemName === a.name ? 'New outfit unlocked' : `New outfit: ${itemName}`;
-    }
-    const li = row(badge, a.name, sub, itemised && n.tokens ? `+${n.tokens.toLocaleString()}` : '');
-    if (k >= UNLOCKS_SHOWN) li.hidden = true;
-  });
+  if (!solo) {
+    if (runT > 0 && achs.length) pill(svgIcon('coin'), plural(esc, 'escape'), `+${runT.toLocaleString()}`);
+    achs.forEach((n) => {
+      const a = achievementById(n.id)!;
+      let icon: HTMLElement | string = svgIcon('medal');
+      if (n.item) {
+        const cv = document.createElement('canvas');
+        cv.className = 'pi';
+        cv.setAttribute('aria-hidden', 'true');
+        drawIcon(cv, itemById(n.item)!, 24);
+        icon = cv;
+      }
+      pill(icon, a.name, achs.length > 1 || runT > 0 ? `+${n.tokens.toLocaleString()}` : '', a.desc);
+    });
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button" class="pill pill-more" hidden></button>`;
+    list.appendChild(li);
+  }
+  if (p.newItems.length) {
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button" id="over-wardrobe" class="pill pill-btn">${svgIcon('hanger')}Try it on</button>`;
+    list.appendChild(li);
+  }
   list.hidden = list.children.length === 0;
-  const hiddenCount = Math.max(0, achs.length - UNLOCKS_SHOWN);
-  const more = $('over-more');
-  more.textContent = `Show ${plural(hiddenCount, 'more achievement')}`;
-  more.hidden = hiddenCount === 0;
+  // The details sheet keeps every achievement with its description.
+  for (const n of achs) {
+    const a = achievementById(n.id)!;
+    const li = document.createElement('li');
+    li.innerHTML = `${svgIcon('medal')}<span><b></b><small></small></span><em>+${n.tokens.toLocaleString()}</em>`;
+    li.querySelector('b')!.textContent = a.name;
+    li.querySelector('small')!.textContent = n.item ? `${a.desc} · New outfit: ${itemById(n.item)!.name}` : a.desc;
+    sheetList.appendChild(li);
+  }
+  sheetList.hidden = !achs.length;
   if (achs.length) audio.award(0.6);
-  $('over-wardrobe').hidden = p.newItems.length === 0;
-  $('over-wardrobe').textContent = achs.some((n) => n.item) ? 'Try it on in the Wardrobe' : 'See your new item in the Wardrobe';
   // Contextual guidance only: banking is explained after an early loss with nothing banked.
   const tip = $('over-tok-hint');
   tip.textContent = saveFailed
     ? 'Couldn’t save on this device: some progress from this run may not have been kept.'
     : score === 0 && lost > 0 && earlierRuns < 5
-      ? 'Loot only counts once you escape with it. Reach the open portal to bank it — banked loot earns Tokens.'
+      ? 'Loot only counts once you escape through the open portal.'
       : '';
   tip.classList.toggle('warn', saveFailed);
   tip.hidden = !tip.textContent;
@@ -901,7 +925,7 @@ function showRewards(score: number, lost: number, earlierRuns: number) {
       if (!best || x / y > best.a / best.b) best = { name: a.name, a: x, b: y };
     }
     if (best && best.a > 0) {
-      next.textContent = `Next achievement: ${best.name}, ${best.a.toLocaleString()} of ${best.b.toLocaleString()}`;
+      next.textContent = `Next: ${best.name}, ${best.a.toLocaleString()} of ${best.b.toLocaleString()}`;
       next.hidden = false;
     }
   }
@@ -913,12 +937,42 @@ function fadeIfMore(sc: HTMLElement) {
 {
   const sc = $('over').querySelector('.results-scroll') as HTMLElement;
   sc.addEventListener('scroll', () => fadeIfMore(sc), { passive: true });
-  sc.addEventListener('toggle', () => fadeIfMore(sc), true); // Run details opened or closed
+  new ResizeObserver(() => fadeIfMore(sc)).observe(sc);
 }
-$('over-more').addEventListener('click', () => {
-  for (const li of Array.from($('over-unlocks').children) as HTMLElement[]) li.hidden = false;
-  $('over-more').hidden = true;
-});
+// Badges get at most two rows: the ones that don't fit fold into "+N more" (which opens the details sheet).
+function fitPills() {
+  const list = $('over-unlocks');
+  if (list.hidden || el.over.hidden) return;
+  const pills = Array.from(list.querySelectorAll<HTMLElement>('li.pill'));
+  const more = list.querySelector<HTMLButtonElement>('.pill-more');
+  pills.forEach((p) => (p.hidden = false));
+  if (more) more.hidden = true;
+  const over = () => list.scrollHeight > list.clientHeight + 1;
+  if (!more || !over()) return;
+  more.hidden = false;
+  for (let k = pills.length - 1; k >= 1 && over(); k--) {
+    pills[k].hidden = true;
+    more.textContent = `+${pills.length - k} more`;
+  }
+}
+new ResizeObserver(() => fitPills()).observe($('over-unlocks'));
+// Run details: a sheet over Results, so the main screen never needs scrolling.
+function openOverSheet() {
+  $('over-sheet').hidden = false;
+  $('over-sheet-close').focus({ preventScroll: true });
+}
+function closeOverSheet(fromTap = true) {
+  if ($('over-sheet').hidden) return;
+  $('over-sheet').hidden = true;
+  if (fromTap) {
+    retry.show(performance.now()); // the tap that closed the sheet can't also press Try again
+    if (keyboardNav) $('over-details').focus({ preventScroll: true });
+  }
+}
+$('over-details').addEventListener('click', () => retry.allows() && openOverSheet());
+$('over-sheet-close').addEventListener('click', () => closeOverSheet());
+$('over-sheet').addEventListener('click', (e) => e.target === $('over-sheet') && closeOverSheet());
+$('over-sheet').addEventListener('keydown', (e) => e.key === 'Escape' && closeOverSheet());
 
 // ── HUD ──────────────────────────────────────────────────────────────────────
 // Only touch the DOM when a value actually changes (cheaper on phones than rewriting every frame).
