@@ -3,6 +3,11 @@
 Portrait, one-thumb museum-heist arcade game (formerly *Greedlock*). TypeScript, Vite and Canvas 2D; no engine, no backend, plays offline.
 
 **Play:** https://abedkatorgi.github.io/lootloop/ (published automatically from `main` by [.github/workflows/publish.yml](.github/workflows/publish.yml): type-check, tests, single-file build, GitHub Pages).
+
+**On a phone:** open the link, then add it to the home screen for a full-screen app with its own icon that also plays offline.
+- iPhone / iPad (Safari): Share → Add to Home Screen.
+- Android (Chrome): ⋮ menu → Add to Home screen (or Install app).
+The app updates itself: whenever the phone is online it loads the latest published version.
 **Current stage: release candidate 1.0.0-rc.1** (progression release). It adds a playable first heist, Tokens earned from escapes, 12 awards, a Wardrobe with 18 cosmetics in three slots, and safer saves with export/import. Physical-phone and new-player testing are the open items; see [RELEASE.md](RELEASE.md). Changes and measurements: [DEVLOG.md](DEVLOG.md).
 
 *The name LootLoop has not been checked for trademarks, domains or app-store availability.*
