@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#07080d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Greedlock</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game" role="img" aria-label="Greedlock game board"></canvas>
+
+    <div id="hud" hidden>
+      <div class="bar">
+        <div class="stat"><span class="label">Banked</span><span id="hud-banked" class="num">0</span></div>
+        <div class="stat carry"><span class="label">Carrying</span><span id="hud-carried" class="num">0</span></div>
+        <div class="stat next"><span class="label">Next</span><span id="hud-next" class="num">+1</span></div>
+        <button id="pause-btn" class="icon-btn" aria-label="Pause"><span class="bars"></span></button>
+      </div>
+      <div class="status">
+        <span id="hud-room" class="room"></span>
+        <span id="hud-sky" class="chip sky"></span>
+        <span id="hud-dash" class="chip dash"><span class="fill"></span><span class="txt">DASH</span></span>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="hint" class="hint" role="status" aria-live="polite" hidden></div>
+    <div id="rotate" class="screen" hidden data-ui>
+      <svg class="phone" viewBox="0 0 40 64" aria-hidden="true"><rect x="3" y="3" width="34" height="58" rx="7" fill="none" stroke="currentColor" stroke-width="4" /><circle cx="20" cy="53" r="3" fill="currentColor" /></svg>
+      <h2>Turn your phone upright</h2>
+      <p class="sub">Greedlock is played in portrait. The game is paused.</p>
+    </div>
+
+    <div id="title" class="screen title">
+      <div class="logo" aria-label="Greedlock">
+        <svg class="lock" viewBox="0 0 48 56" aria-hidden="true">
+          <path d="M12 24V16a12 12 0 0 1 24 0v8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
+          <rect x="4" y="22" width="40" height="32" rx="7" fill="currentColor" />
+          <circle cx="24" cy="36" r="4.5" fill="#1a1300" />
+          <rect x="22" y="38" width="4" height="9" rx="2" fill="#1a1300" />
+        </svg>
+        <h1>GREEDLOCK</h1>
+      </div>
+      <p class="sub">Every treasure you steal locks the room a little more.</p>
+      <p class="tap">Tap to play</p>
+      <p class="best" id="title-best"></p>
+      <button id="title-settings" class="ghost small">Settings</button>
+      <p class="controls-help">Drag anywhere to steer · lift and tap again to dash<br />Keyboard: WASD / arrows · Space to dash</p>
+    </div>
+
+    <div id="pause" class="screen" hidden data-ui>
+      <h2>Paused</h2>
+      <button id="resume-btn" class="primary">Resume</button>
+      <button id="restart-btn">Restart run</button>
+      <button id="pause-settings">Settings</button>
+      <button id="pause-mute" class="ghost small" aria-pressed="true">Sound: on</button>
+      <p class="controls-help">Drag anywhere to steer · lift and tap again to dash<br />Push into a gate to bribe it (gold number = you can afford it)</p>
+    </div>
+
+    <div id="settings" class="screen" hidden data-ui>
+      <h2>Settings</h2>
+      <div class="panel">
+        <label class="row"><span><b>Reduced motion</b><small>No shake or flashes, calmer effects</small></span><input id="set-motion" type="checkbox" class="toggle" /></label>
+        <label class="row col"><span><b>Steering sensitivity</b> <em id="set-sens-val">1.0×</em></span><input id="set-sens" type="range" min="0.6" max="1.6" step="0.1" /></label>
+        <label class="row"><span><b>Dash gesture</b><small>How to dash on touch screens</small></span>
+          <select id="set-dash">
+            <option value="doubleTap">Lift &amp; re-tap</option>
+            <option value="secondFinger">Second finger</option>
+            <option value="both">Either</option>
+          </select>
+        </label>
+        <label class="row"><span><b>Left-handed layout</b><small>Pause button on the left</small></span><input id="set-left" type="checkbox" class="toggle" /></label>
+        <label class="row"><span><b>Mute all sound</b></span><input id="set-mute" type="checkbox" class="toggle" /></label>
+        <label class="row col"><span><b>Sound effects</b> <em id="set-sfx-val">80%</em></span><input id="set-sfx" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="row col"><span><b>Museum ambience</b> <em id="set-amb-val">50%</em></span><input id="set-amb" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="row" id="haptics-row"><span><b>Vibration</b><small>On supported phones</small></span><input id="set-haptics" type="checkbox" class="toggle" /></label>
+      </div>
+      <button id="settings-back" class="primary">Done</button>
+    </div>
+
+    <div id="over" class="screen" hidden>
+      <p class="caught-stamp">CAUGHT</p>
+      <p class="verdict" id="over-verdict"></p>
+      <div class="scores">
+        <div><span class="label">Score</span><span id="over-score" class="big">0</span></div>
+        <div><span class="label">Best</span><span id="over-best" class="big">0</span></div>
+        <div class="lost"><span class="label">Loot lost</span><span id="over-lost" class="big">0</span></div>
+      </div>
+      <div class="scores small">
+        <div><span class="label">Room</span><span id="over-room" class="mid">1</span></div>
+        <div><span class="label">Stolen</span><span id="over-stolen" class="mid">0</span></div>
+        <div><span class="label">Legendary</span><span id="over-legend" class="mid">0</span></div>
+        <div><span class="label">Best escape</span><span id="over-escape" class="mid">0</span></div>
+      </div>
+      <p class="newbest" id="over-records" hidden></p>
+      <button id="over-retry" class="primary big-btn">Try again</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

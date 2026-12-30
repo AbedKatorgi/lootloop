@@ -1,0 +1,20 @@
+{
+  "name": "greedlock",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "share": "node scripts/build-single.mjs",
+    "sim": "vitest run -c scripts/vitest.sim.config.ts --silent=false scripts/balance.sim.ts",
+    "playtest": "PT=1 vitest run -c scripts/vitest.sim.config.ts --silent=false scripts/playtest.sim.ts"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

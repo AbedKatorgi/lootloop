@@ -1,0 +1,36 @@
+// Builds the game and inlines it into one self-contained file: Greedlock.html.
+// Open it directly in a browser, host it anywhere, or publish it as the shared link.
+import { execSync } from 'node:child_process';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+
+execSync('npx vite build', { stdio: 'inherit' });
+const assets = readdirSync('dist/assets');
+const js = readFileSync(`dist/assets/${assets.find((f) => f.endsWith('.js'))}`, 'utf8').replace(/<\/script/gi, '<\\/script');
+const css = readFileSync(`dist/assets/${assets.find((f) => f.endsWith('.css'))}`, 'utf8');
+const html = readFileSync('index.html', 'utf8');
+const body = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>')).replace(/<script[^>]*src=[^>]*><\/script>/g, '').trim();
+
+const out = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Greedlock</title>
+<meta name="claude:search" content="A one-thumb mobile arcade game: a top-down museum heist where every treasure you steal turns its spot into a locked gate. Steer by dragging, dash, bribe gates and escape through the skylight before the guard catches you. Dark museum rooms with simple glowing shapes. A browser maze-chase game with risk-versus-reward banking.">
+<meta name="theme-color" content="#07080d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root { color-scheme: dark; }
+${css}
+</style>
+</head>
+<body>
+${body}
+<script type="module">
+${js}
+</script>
+</body>
+</html>
+`;
+writeFileSync('Greedlock.html', out);
+console.log(`Greedlock.html ${(out.length / 1024).toFixed(1)} KB`);

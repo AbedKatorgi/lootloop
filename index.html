@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#07080d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>LootLoop</title>
+    <meta name="description" content="A one-thumb phone arcade heist: steal museum treasure, watch each stolen spot turn into a gate, bribe your way through, and escape through the portal before the guard catches you." />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game" role="img" aria-label="LootLoop game board"></canvas>
+
+    <div id="hud" hidden>
+      <div class="bar">
+        <div class="stat"><span class="label">Banked</span><span id="hud-banked" class="num">0</span></div>
+        <div class="stat carry"><span class="label">Carrying</span><span id="hud-carried" class="num">0</span></div>
+        <div class="stat next"><span class="label">Next</span><span id="hud-next" class="num">+1</span></div>
+        <button id="pause-btn" class="icon-btn" aria-label="Pause"><span class="bars"></span></button>
+      </div>
+      <div class="status">
+        <span id="hud-dash" class="chip dash" aria-label="Dash"><span class="fill"></span><span class="txt">DASH</span></span>
+        <button id="intro-skip" class="chip skip" type="button" hidden>Skip intro</button>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="hint" class="hint" role="status" aria-live="polite" hidden></div>
+    <div id="rotate" class="screen" hidden data-ui>
+      <svg class="phone" viewBox="0 0 40 64" aria-hidden="true"><rect x="3" y="3" width="34" height="58" rx="7" fill="none" stroke="currentColor" stroke-width="4" /><circle cx="20" cy="53" r="3" fill="currentColor" /></svg>
+      <h2>Turn your phone upright</h2>
+      <p class="sub">LootLoop is played in portrait. The game is paused.</p>
+    </div>
+
+    <!-- Icon set: 24px grid, 1.8 stroke, round ends. Used with <svg class="i"><use href="#i-…" /></svg>. -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 7.6a2.3 2.3 0 0 1 1.2 4.3l.8 4.3h-4l.8-4.3A2.3 2.3 0 0 1 12 7.6z" fill="currentColor" /></symbol>
+      <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M10 6a2 2 0 1 1 2.9 1.8c-.6.3-.9.7-.9 1.3v.6M12 9.7 3.6 15.9c-.7.5-.4 1.6.5 1.6h15.8c.9 0 1.2-1.1.5-1.6L12 9.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-medal" viewBox="0 0 24 24"><path d="M8 3.5l3 6M16 3.5l-3 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="12" cy="15" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="12" cy="15" r="1.9" fill="currentColor" /></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="17" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8" /></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4.5l8 6.7M6.5 9.5V19.5h11V9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.8l2.4 5 5.4.7-4 3.8 1 5.4L12 16.1l-4.8 2.6 1-5.4-4-3.8 5.4-.7z" fill="currentColor" /></symbol>
+      <symbol id="i-bag" viewBox="0 0 24 24"><path d="M9.2 5.5h5.6l-1.5 2.6c3.2 1 5.7 4.2 5.7 7.6 0 2.4-1.9 3.8-4.3 3.8H9.3C6.9 19.5 5 18.1 5 15.7c0-3.4 2.5-6.6 5.7-7.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M10 13.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></symbol>
+      <symbol id="i-trail" viewBox="0 0 24 24"><path d="M3 17h7M5 12.5h8M3 8h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="17" cy="12.5" r="4" fill="none" stroke="currentColor" stroke-width="1.8" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" /></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+    </svg>
+
+    <div id="title" class="screen home" data-ui>
+      <canvas id="home-scene" class="home-scene" aria-hidden="true"></canvas>
+      <div class="home-top">
+        <p class="wallet" aria-label="Wallet"><svg class="i" aria-hidden="true"><use href="#i-coin" /></svg><span id="title-tokens">0</span><span class="sr">Tokens</span></p>
+        <button id="title-settings" class="icon-button" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-sliders" /></svg></button>
+      </div>
+      <h1 class="wordmark">
+        <svg viewBox="0 0 312 78" role="img" aria-label="LootLoop">
+          <g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+            <g stroke="var(--c-text)">
+              <path d="M8 10V56H30" />
+              <circle cx="52" cy="41" r="15" />
+              <circle cx="90" cy="41" r="15" />
+              <path d="M122 14V45Q122 56 133 56M113 29H133" />
+              <path d="M152 10V56H174" />
+              <path d="M266 27V72M266 41a15 15 0 1 0 30 0a15 15 0 1 0 -30 0" />
+            </g>
+            <path stroke="var(--c-gold)" d="M215 41C220 31 226 26 234 26C242.3 26 249 32.7 249 41C249 49.3 242.3 56 234 56C226 56 220 51 215 41C210 31 204 26 196 26C187.7 26 181 32.7 181 41C181 49.3 187.7 56 196 56C204 56 210 51 215 41Z" />
+          </g>
+        </svg>
+      </h1>
+      <div id="home-stage" class="home-stage" aria-hidden="true"></div>
+      <div class="home-actions">
+        <p id="title-note" class="home-note" role="status" hidden></p>
+        <p id="title-best" class="home-meta"></p>
+        <button id="title-play" class="game-btn game-btn-gold game-btn-hero"><span class="sr">Play</span></button>
+        <div class="home-secondary">
+          <button id="title-wardrobe" class="game-btn game-btn-ink"><svg class="i" aria-hidden="true"><use href="#i-hanger" /></svg><span class="gb-label">Wardrobe</span></button>
+          <button id="title-awards" class="game-btn game-btn-ink"><svg class="i" aria-hidden="true"><use href="#i-medal" /></svg><span class="gb-label">Achievements</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pause" class="screen" hidden data-ui>
+      <h2>Paused</h2>
+      <p id="pause-where" class="where"></p>
+      <button id="resume-btn" class="primary">Resume</button>
+      <button id="restart-btn">Restart run</button>
+      <button id="pause-home">Home</button>
+      <button id="pause-settings">Settings</button>
+      <button id="pause-mute" class="ghost small" aria-pressed="true">Sound: on</button>
+      <p class="controls-help" id="pause-help"></p>
+      <p id="run-seed" class="seed-line"></p>
+    </div>
+
+    <div id="settings" class="screen" hidden data-ui>
+      <h2>Settings</h2>
+      <div class="panel">
+        <label class="row"><span><b>Reduced motion</b><small>No shake or flashes, calmer effects</small></span><input id="set-motion" type="checkbox" class="toggle" /></label>
+        <label class="row col"><span><b>Swipe sensitivity</b> <em id="set-sens-val">1.0×</em></span><input id="set-sens" type="range" min="0.6" max="1.6" step="0.1" /></label>
+        <label class="row"><span><b>Controls</b><small>Swipe: the thief keeps running. Joystick: drag to move, let go to stop</small></span>
+          <select id="set-controls">
+            <option value="swipe">Swipe</option>
+            <option value="joystick">Joystick</option>
+          </select>
+        </label>
+        <label class="row"><span><b>Dash gesture</b><small>Swipe: double-tap. Joystick: lift &amp; re-tap</small></span>
+          <select id="set-dash">
+            <option value="doubleTap">Tap gesture</option>
+            <option value="secondFinger">Second finger</option>
+            <option value="both">Either</option>
+          </select>
+        </label>
+        <label class="row"><span><b>Left-handed layout</b><small>Pause button on the left</small></span><input id="set-left" type="checkbox" class="toggle" /></label>
+        <label class="row"><span><b>Mute all sound</b></span><input id="set-mute" type="checkbox" class="toggle" /></label>
+        <label class="row col"><span><b>Sound effects</b> <em id="set-sfx-val">80%</em></span><input id="set-sfx" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="row col"><span><b>Museum ambience</b> <em id="set-amb-val">50%</em></span><input id="set-amb" type="range" min="0" max="1" step="0.05" /></label>
+        <div class="row"><span><b>Sound check</b><small id="sound-status">Tap Test to hear a chime</small></span><button id="sound-test" class="ghost small" type="button">Test</button></div>
+        <div class="row" id="intro-replay-row"><span><b>First heist</b><small>Play the short practice room again.</small></span><button id="intro-replay" class="ghost small" type="button">Replay</button></div>
+        <div class="row"><span><b>Save data</b><small>Progress is kept only in this browser. Clearing browser data erases it.</small></span><button id="save-open" class="ghost small" type="button">Export / import</button></div>
+        <label class="row" id="haptics-row"><span><b>Vibration</b><small>On supported phones</small></span><input id="set-haptics" type="checkbox" class="toggle" /></label>
+      </div>
+      <p id="scroll-cue" class="scroll-cue" aria-hidden="true" hidden>▾ Scroll for more</p>
+      <button id="settings-back" class="primary">Done</button>
+    </div>
+
+    <div id="wardrobe" class="screen wardrobe" hidden data-ui>
+      <div class="wd-top">
+        <button id="wd-back" class="icon-button" aria-label="Back"><svg class="i flip" aria-hidden="true"><use href="#i-chevron" /></svg></button>
+        <h2 id="wd-title" class="wd-title"></h2>
+        <p class="wallet" aria-label="Wallet"><svg class="i" aria-hidden="true"><use href="#i-coin" /></svg><span id="wd-tokens">0</span><span class="sr">Tokens</span></p>
+      </div>
+      <p id="wd-dev" class="wd-dev" hidden data-dev-only>Development mode · test Tokens · separate save</p>
+      <div class="wd-layout">
+        <div class="wd-show">
+          <div class="wd-stage">
+            <canvas id="wd-preview" role="img" aria-label="Preview of the thief in the selected item"></canvas>
+            <button id="wd-theme" class="wd-ingame" type="button" aria-label="In-game size preview. Tap to change the museum floor.">
+              <canvas id="wd-ingame" aria-hidden="true"></canvas>
+              <span id="wd-ingame-label">In game</span>
+            </button>
+          </div>
+          <div class="wd-info">
+            <div class="wd-info-tx">
+              <b id="wd-name"></b>
+              <small id="wd-desc"></small>
+            </div>
+          </div>
+          <button id="wd-action" class="game-btn game-btn-gold wd-action"></button>
+          <p id="wd-note" class="wd-note" role="status" aria-live="polite"></p>
+        </div>
+        <div class="wd-pick">
+          <div class="wd-tabs" role="tablist" aria-label="Category">
+            <button role="tab" data-tab="outfit" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-hanger" /></svg>Outfits</button>
+            <button role="tab" data-tab="bag" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-bag" /></svg>Bags</button>
+            <button role="tab" data-tab="trail" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-trail" /></svg>Trails</button>
+          </div>
+          <div id="wd-list" class="wd-list"></div>
+        </div>
+      </div>
+      <div class="wd-foot">
+        <button id="wd-dev-add" class="btn btn-secondary" hidden data-dev-only>DEV +1,000</button>
+        <button id="wd-dev-prestige" class="btn btn-secondary" hidden data-dev-only>DEV prestige</button>
+      </div>
+      <div id="wd-confirm" class="wd-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="wd-confirm-text">
+        <div class="box">
+          <canvas id="wd-confirm-icon" class="wd-confirm-icon" aria-hidden="true"></canvas>
+          <div id="wd-confirm-text"></div>
+          <button id="wd-buy" class="game-btn game-btn-gold"></button>
+          <button id="wd-cancel" class="btn btn-quiet">Not now</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="awards" class="screen awards" hidden data-ui>
+      <div class="wd-head"><h2>Achievements</h2><span class="wd-tokens" id="aw-tokens"></span></div>
+      <p class="aw-sub" id="aw-sub"></p>
+      <ul id="aw-list" class="aw-list"></ul>
+      <button id="aw-back" class="primary">Done</button>
+    </div>
+
+    <div id="savedata" class="screen" hidden data-ui>
+      <h2>Save data</h2>
+      <p class="sub">Your progress lives only in this browser. Copy this code somewhere safe to keep it, or paste a code to restore progress.</p>
+      <textarea id="sd-code" class="sd-code" rows="5" spellcheck="false" aria-label="Save code"></textarea>
+      <p id="sd-msg" class="tok-hint" role="status" aria-live="polite"></p>
+      <div class="sd-btns">
+        <button id="sd-export" class="ghost small" type="button">Show my code</button>
+        <button id="sd-copy" class="ghost small" type="button">Copy</button>
+        <button id="sd-import" class="ghost small" type="button">Import code</button>
+      </div>
+      <button id="sd-back" class="primary">Done</button>
+      <div id="sd-confirm" class="wd-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="sd-confirm-text">
+        <div class="box">
+          <div id="sd-confirm-text"></div>
+          <button id="sd-replace" class="primary">Replace my progress</button>
+          <button id="sd-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="intro-done" class="screen" hidden>
+      <p class="escaped-stamp">ESCAPED</p>
+      <h2>Clean getaway!</h2>
+      <p id="intro-banked" class="verdict"></p>
+      <ul class="intro-recap">
+        <li>Every escape leads to a new room, each a little tougher.</li>
+        <li>Banked loot is your score. Get caught and you lose what you carry.</li>
+        <li>Escapes earn Tokens for outfits in the Wardrobe.</li>
+      </ul>
+      <button id="intro-go" class="primary big-btn">Start your first run</button>
+      <button id="intro-menu" class="ghost small">Menu</button>
+    </div>
+
+    <div id="over" class="screen results" hidden data-ui>
+      <div class="results-scroll">
+        <div class="busted">
+          <canvas id="caught-scene" class="caught-scene" aria-hidden="true"></canvas>
+          <h2 id="over-head" class="busted-head"></h2>
+        </div>
+        <div class="results-body">
+          <p id="over-line" class="busted-line"></p>
+          <div class="score-block">
+            <p class="score-label">Banked</p>
+            <div id="over-score" class="score-num"></div>
+            <p id="over-pb" class="result-pb" hidden></p>
+          </div>
+          <p id="over-lost-line" class="lost-chip"><svg class="i" aria-hidden="true"><use href="#i-bag" /></svg><span>Loot lost</span><b id="over-lost">0</b></p>
+          <section class="tokens" aria-label="Tokens">
+            <div class="tokens-head">
+              <svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="16" fill="#a8761a" /><circle cx="20" cy="19" r="16" fill="#f2c14e" /><circle cx="20" cy="19" r="11.5" fill="none" stroke="#c99222" stroke-width="2.5" /><path d="M20 12a3.4 3.4 0 0 1 1.8 6.3l1.2 6.2h-6l1.2-6.2A3.4 3.4 0 0 1 20 12z" fill="#7a5410" /></svg>
+              <div id="over-tok-total" class="tokens-num"></div>
+              <div class="tokens-tx"><b>Tokens</b><span id="over-tok-src"></span></div>
+            </div>
+            <ul id="over-unlocks" class="unlock-list" hidden></ul>
+            <button id="over-more" class="link-button" type="button" hidden></button>
+            <button id="over-wardrobe" class="link-button" type="button" hidden>Try it on in the Wardrobe</button>
+            <p class="reward-wallet"><svg class="i" aria-hidden="true"><use href="#i-coin" /></svg>Wallet <span id="over-tok-wallet">0</span></p>
+          </section>
+          <p id="over-tok-hint" class="report-tip" hidden></p>
+          <p id="over-next" class="report-next" hidden></p>
+          <details class="run-details">
+            <summary><svg class="i" aria-hidden="true"><use href="#i-chevron" /></svg>Run details</summary>
+            <dl id="over-detail"></dl>
+          </details>
+          <div id="phonetest" class="phonetest" hidden>
+            <pre id="phonetest-log"></pre>
+            <button id="phonetest-copy" class="btn btn-secondary">Copy test log</button>
+          </div>
+        </div>
+      </div>
+      <div class="results-actions">
+        <button id="over-home" class="game-btn game-btn-ink game-btn-square" aria-label="Home"><svg class="i" aria-hidden="true"><use href="#i-home" /></svg></button>
+        <button id="over-retry" class="game-btn game-btn-gold"><span class="sr">Try again</span></button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

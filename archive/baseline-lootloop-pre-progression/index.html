@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#07080d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>LootLoop</title>
+    <meta name="description" content="A one-thumb phone arcade heist: steal museum treasure, watch each stolen spot turn into a gate, bribe your way through, and escape through the portal before the guard catches you." />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game" role="img" aria-label="LootLoop game board"></canvas>
+
+    <div id="hud" hidden>
+      <div class="bar">
+        <div class="stat"><span class="label">Banked</span><span id="hud-banked" class="num">0</span></div>
+        <div class="stat carry"><span class="label">Carrying</span><span id="hud-carried" class="num">0</span></div>
+        <div class="stat next"><span class="label">Next</span><span id="hud-next" class="num">+1</span></div>
+        <button id="pause-btn" class="icon-btn" aria-label="Pause"><span class="bars"></span></button>
+      </div>
+      <div class="status">
+        <span id="hud-dash" class="chip dash" aria-label="Dash"><span class="fill"></span><span class="txt">DASH</span></span>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="hint" class="hint" role="status" aria-live="polite" hidden></div>
+    <div id="rotate" class="screen" hidden data-ui>
+      <svg class="phone" viewBox="0 0 40 64" aria-hidden="true"><rect x="3" y="3" width="34" height="58" rx="7" fill="none" stroke="currentColor" stroke-width="4" /><circle cx="20" cy="53" r="3" fill="currentColor" /></svg>
+      <h2>Turn your phone upright</h2>
+      <p class="sub">LootLoop is played in portrait. The game is paused.</p>
+    </div>
+
+    <div id="title" class="screen title">
+      <div class="logo" aria-label="LootLoop">
+        <svg class="lock" viewBox="0 0 56 56" aria-hidden="true">
+          <path d="M45 18A21 21 0 1 0 49 31" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
+          <path d="M51 9l-2 14-13-5z" fill="currentColor" />
+          <path d="M28 15l10 10-10 15-10-15z" fill="currentColor" />
+          <path d="M18 25h20M28 15l-4 10 4 15 4-15z" fill="none" stroke="#1a1300" stroke-width="1.8" stroke-linejoin="round" />
+        </svg>
+        <h1>LOOTLOOP</h1>
+      </div>
+      <p class="sub">Every treasure you steal locks the room a little more.</p>
+      <p class="tap">Tap to play</p>
+      <p class="best" id="title-best"></p>
+      <button id="title-settings" class="ghost small">Settings</button>
+      <p class="controls-help" id="title-help"></p>
+    </div>
+
+    <div id="pause" class="screen" hidden data-ui>
+      <h2>Paused</h2>
+      <p id="pause-where" class="where"></p>
+      <button id="resume-btn" class="primary">Resume</button>
+      <button id="restart-btn">Restart run</button>
+      <button id="pause-settings">Settings</button>
+      <button id="pause-mute" class="ghost small" aria-pressed="true">Sound: on</button>
+      <p class="controls-help" id="pause-help"></p>
+      <p id="run-seed" class="seed-line"></p>
+    </div>
+
+    <div id="settings" class="screen" hidden data-ui>
+      <h2>Settings</h2>
+      <div class="panel">
+        <label class="row"><span><b>Reduced motion</b><small>No shake or flashes, calmer effects</small></span><input id="set-motion" type="checkbox" class="toggle" /></label>
+        <label class="row col"><span><b>Swipe sensitivity</b> <em id="set-sens-val">1.0×</em></span><input id="set-sens" type="range" min="0.6" max="1.6" step="0.1" /></label>
+        <label class="row"><span><b>Controls</b><small>Swipe: the thief keeps running. Joystick: drag to move, let go to stop</small></span>
+          <select id="set-controls">
+            <option value="swipe">Swipe</option>
+            <option value="joystick">Joystick</option>
+          </select>
+        </label>
+        <label class="row"><span><b>Dash gesture</b><small>Swipe: double-tap. Joystick: lift &amp; re-tap</small></span>
+          <select id="set-dash">
+            <option value="doubleTap">Tap gesture</option>
+            <option value="secondFinger">Second finger</option>
+            <option value="both">Either</option>
+          </select>
+        </label>
+        <label class="row"><span><b>Left-handed layout</b><small>Pause button on the left</small></span><input id="set-left" type="checkbox" class="toggle" /></label>
+        <label class="row"><span><b>Mute all sound</b></span><input id="set-mute" type="checkbox" class="toggle" /></label>
+        <label class="row col"><span><b>Sound effects</b> <em id="set-sfx-val">80%</em></span><input id="set-sfx" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="row col"><span><b>Museum ambience</b> <em id="set-amb-val">50%</em></span><input id="set-amb" type="range" min="0" max="1" step="0.05" /></label>
+        <div class="row"><span><b>Sound check</b><small id="sound-status">Tap Test to hear a chime</small></span><button id="sound-test" class="ghost small" type="button">Test</button></div>
+        <label class="row" id="haptics-row"><span><b>Vibration</b><small>On supported phones</small></span><input id="set-haptics" type="checkbox" class="toggle" /></label>
+      </div>
+      <p id="scroll-cue" class="scroll-cue" aria-hidden="true" hidden>▾ Scroll for more</p>
+      <button id="settings-back" class="primary">Done</button>
+    </div>
+
+    <div id="over" class="screen" hidden>
+      <p class="caught-stamp">CAUGHT</p>
+      <p id="over-where" class="where"></p>
+      <p class="verdict" id="over-verdict"></p>
+      <div class="scores">
+        <div><span class="label">Score</span><span id="over-score" class="big">0</span></div>
+        <div><span class="label">Best</span><span id="over-best" class="big">0</span></div>
+        <div class="lost"><span class="label">Loot lost</span><span id="over-lost" class="big">0</span></div>
+      </div>
+      <div class="scores small">
+        <div><span class="label">Room</span><span id="over-room" class="mid">1</span></div>
+        <div><span class="label">Stolen</span><span id="over-stolen" class="mid">0</span></div>
+        <div><span class="label">Legendary</span><span id="over-legend" class="mid">0</span></div>
+        <div><span class="label">Best escape</span><span id="over-escape" class="mid">0</span></div>
+      </div>
+      <p class="newbest" id="over-records" hidden></p>
+      <button id="over-retry" class="primary big-btn">Try again</button>
+      <div id="phonetest" class="phonetest" hidden data-ui>
+        <pre id="phonetest-log"></pre>
+        <button id="phonetest-copy" class="ghost small">Copy test log</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

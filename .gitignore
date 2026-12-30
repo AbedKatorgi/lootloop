@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+_site
+# screenshots are regenerated with scripts/shots.mjs
+design/before
+design/after
+design/devices
+.claude/settings.local.json

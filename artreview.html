@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LootLoop · cosmetic catalog review</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #07080d; color: #e9ecf5; font: 14px/1.45 system-ui, -apple-system, sans-serif; }
+      main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+      h1 { font-size: 22px; letter-spacing: 0.04em; margin: 0 0 4px; }
+      h2 { font-size: 16px; margin: 28px 0 8px; color: #ffcf4a; }
+      p.note { color: #9aa3ba; margin: 4px 0 12px; max-width: 760px; }
+      .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+      .bar button { background: #1a1c27; color: #e9ecf5; border: 1px solid #3a3f55; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+      .bar button[aria-pressed='true'] { background: #ffcf4a; color: #1a1300; border-color: #ffcf4a; }
+      canvas { display: block; }
+      table { border-collapse: collapse; margin-top: 8px; }
+      th, td { padding: 5px 10px; border-bottom: 1px solid #20243a; text-align: left; font-variant-numeric: tabular-nums; }
+      th { color: #9aa3ba; font-weight: 600; }
+      td.bad { color: #ff7a7a; } td.ok { color: #8fe1a6; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Cosmetic catalog review</h1>
+      <p class="note">Every outfit, loot bag and dash trail. The grids is drawn at real gameplay scale. A tile is 37 px on a 360 px-wide phone, 41 px at 390 px and 45 px at 430 px. Each cell shows a real room floor of that museum, with the guard, a treasure and a gate. This is a desktop page, not a phone test.</p>
+      <div class="bar" id="sizes"></div>
+      <div class="bar"><button id="motion" aria-pressed="false">Reduced motion</button><button id="freeze" aria-pressed="false">Freeze frame</button></div>
+      <h2>At gameplay size, in all five museums</h2>
+      <canvas id="grid"></canvas>
+      <h2>Poses at gameplay size: idle · running · dashing (default trail) · carrying 40</h2>
+      <canvas id="poses"></canvas>
+      <h2>Loot bags (carrying 8 and 60) and dash trails, in all five museums</h2>
+      <canvas id="kit"></canvas>
+      <h2>Wardrobe preview scale</h2>
+      <canvas id="large"></canvas>
+      <h2>Readability and cost checks</h2>
+      <p class="note">Contrast is the lowest over the ten floor colours. Distance from the guard is measured from the guard's uniform. Draw cost is the mean of 4,000 draws on this computer, compared with Classic; it is not a phone measurement.</p>
+      <table id="metrics"></table>
+    </main>
+    <script type="module" src="/src/dev/artreview.ts"></script>
+  </body>
+</html>
